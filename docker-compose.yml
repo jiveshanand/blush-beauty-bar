@@ -1,0 +1,44 @@
+version: "3.8"
+
+services:
+  # React frontend served via Nginx
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+  # Express API server
+  backend:
+    build: ./backend
+    ports:
+      - "5001:5000"
+    environment:
+      PORT: 5000
+      DATABASE_URL: postgres://blush_user:blush_pass@db:5432/blush_beauty
+      JWT_SECRET: your_super_secret_key
+    volumes:
+      # Persist admin-uploaded product images across container restarts
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      - db
+
+  # PostgreSQL database
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: blush_user
+      POSTGRES_PASSWORD: blush_pass
+      POSTGRES_DB: blush_beauty
+    volumes:
+      # Run schema on first start
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      # Persist data across restarts
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+volumes:
+  pg_data:
